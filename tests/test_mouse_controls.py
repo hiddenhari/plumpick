@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from ctypes import wintypes
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
 from PySide6.QtGui import QImage, QMouseEvent, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
@@ -25,6 +25,38 @@ def qapp() -> QApplication:
     """Create one headless Qt application for widget interaction tests."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = QSettings(str(tmp_path / "prefs.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr(cull_window, "QSettings", lambda *args: settings)
+
+
+@pytest.mark.parametrize("signal, mark", [("keep_requested", Mark.APPROVE), ("reject_requested", Mark.DELETE)])
+def test_auto_advance(qapp, tmp_path, monkeypatch, signal, mark):
+    monkeypatch.setattr(cull_window.theme, "on_change", lambda _callback: None)
+    paths = [tmp_path / "one.png", tmp_path / "two.png"]
+    window = CullWindow(Library(tmp_path, paths))
+    toggle = window.files_menu.actions()[-1].menu().actions()[0]
+    assert not toggle.isChecked()
+    toggle.trigger()
+    window.close()
+
+    window = CullWindow(Library(tmp_path, paths))
+    assert window.auto_advance.isChecked()
+    getattr(window.image_view, signal).emit()
+    assert window.library.marks == {paths[0]: mark}
+    assert window.library.index == 1
+    getattr(window.image_view, signal).emit()
+    assert window.library.current_mark is mark
+    window.prev_image()
+    window.clear_mark()
+    assert window.library.index == 0
+    window.auto_advance.trigger()
+    getattr(window.image_view, signal).emit()
+    assert window.library.index == 0
+    window.close()
 
 
 def mouse_event(
@@ -377,6 +409,7 @@ def test_windows_icon_menu_request_opens_custom_qt_menu(
     assert [action.text() for action in window.files_menu.actions()] == [
         "Select folder…",
         "Recent folders",
+        "Settings",
     ]
     window.close()
 

@@ -8,7 +8,7 @@ from collections.abc import Callable
 from ctypes import wintypes
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QPointF, QTimer, Qt, Signal
+from PySide6.QtCore import QPoint, QPointF, QSettings, QTimer, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QCursor,
@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
 )
 
 from plumpick import theme
+from plumpick.app.app_menu import SETTINGS_APP, SETTINGS_ORG
 from plumpick.cull.commit import run_commit
 from plumpick.cull.commit_dialog import CommitDialog
 from plumpick.cull.image_view import EDGE_GRADIENT_EXTRA, EDGE_WIDTH, ImageView
@@ -298,6 +299,14 @@ class CullWindow(QMainWindow):
         self.recent_menu = self.files_menu.addMenu("Recent folders")
         self.recent_menu.aboutToShow.connect(self._populate_recent_menu)
         self._populate_recent_menu()
+
+        settings = QSettings(SETTINGS_ORG, SETTINGS_APP, self)
+        settings_menu = self.files_menu.addMenu("Settings")
+        self.auto_advance = settings_menu.addAction("Auto-advance after marking")
+        self.auto_advance.setCheckable(True)
+        self.auto_advance.setChecked(settings.value("autoAdvance", False, type=bool))
+        self.auto_advance.toggled.connect(lambda enabled: settings.setValue("autoAdvance", enabled))
+
         if not (sys.platform == "win32" and QApplication.platformName() == "windows"):
             self.files_menu.setTitle("Files")
             self.menuBar().addMenu(self.files_menu)
@@ -402,7 +411,11 @@ class CullWindow(QMainWindow):
 
     def _set_mark(self, mark: Mark) -> None:
         self.library.set_mark(mark)
-        self._refresh()
+        if self.auto_advance.isChecked() and self.library.next():
+            self._load_current()
+        else:
+            self._refresh()
+
     def clear_mark(self) -> None:
         self.library.set_mark(None)
         self._refresh()

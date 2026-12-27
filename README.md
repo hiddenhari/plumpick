@@ -12,6 +12,7 @@ Fast keep/delete culling for large batches of generated images. Open a folder, p
 - View one image at a time, scaled to fit the window, with EXIF rotation applied.
 - Use the mouse to review: click the left or right edge of the image to move between pictures, right-click for marking options, or click on the buttons on bottom status bar.
 - Mark each image as approve or delete. The image gets a green or red border, and the status bar shows the position, filename, and counts of approved, delete and undecided images.
+- By default, approving or marking for deletion keeps the current image open. Enable **Settings → Auto-advance after marking** in the folder menu to move to the next image instead. This preference is saved.
 - Undo / redo of marks.
 - Decisions are saved to `.plumpick.json` in the folder as you go, so reopening the folder resumes where you left off.
 - Commit (`Ctrl+Enter` or the **Commit…** button): files marked for delete go to the Recycle Bin or a `_rejected/` subfolder (the last choice is remembered), and approved files can optionally be moved to `_kept/`. Files from subfolders keep their subfolder inside those (`a/x.png` → `_rejected/a/x.png`). Existing files are never overwritten. Afterwards the view jumps to the first undecided image. Commit can't be undone from the app, but nothing is permanently deleted.
@@ -21,8 +22,8 @@ Fast keep/delete culling for large batches of generated images. Open a folder, p
 |---|---|
 | `→` / `Space` / `D` | next image |
 | `←` / `A` | previous image |
-| `K` / `↑` / `W` | approve (stay on current image) |
-| `X` / `↓` / `S` / `Delete` | mark for delete (stay on current image) |
+| `K` / `↑` / `W` | approve |
+| `X` / `↓` / `S` / `Delete` | mark for delete |
 | `R` / `End` / `/` | clear the mark |
 | `Ctrl+Z` / `Ctrl+Y` | undo / redo |
 | `Ctrl+Enter` | commit |
